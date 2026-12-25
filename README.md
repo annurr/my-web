@@ -1,12 +1,20 @@
 <p align="center"><img src="https://raw.githubusercontent.com/MercuryWorkshop/scramjet/main/assets/scramjet.png" height="200"></p>
 
-<h1 align="center">Scramjet Demo</h1>
+<h1 align="center">Scramjet Web Proxy</h1>
 
-The demo implementation of <a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a>, the most advanced web proxy.
+A customized fork of the <a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a> demo application, enhanced with an in-proxy browser toolbar, quick launch shortcuts, recent history, search engine switching, and tab-cloaking utilities.
 
-<a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a> is an experimental interception based web proxy designed with security, developer friendliness, and performance in mind. This project is made to evade internet censorship and bypass arbitrary web browser restrictions.
+<a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a> is an experimental interception-based web proxy designed with security, developer friendliness, and performance in mind. This project is made to evade internet censorship and bypass arbitrary web browser restrictions.
 
-#### Refer to <a href="https://github.com/HeyPuter/browser.js">browser.js</a> where this project will now receive updates outside of just bypassing internet censorship.
+#### Refer to <a href="https://github.com/HeyPuter/browser.js">browser.js</a> for upstream updates outside of bypassing internet censorship.
+
+## Added Features
+
+- **In-Proxy Browser Toolbar**: Back, Forward, Reload, Home, live URL/search bar, Bookmark Current Page, and a Hide/Restore Toolbar toggle for fullscreen browsing.
+- **Enhanced Search Bar**: Integrated search engine selector (Google, DuckDuckGo, Bing, Brave, Wikipedia) persisted in `localStorage`, Go button, Clear button, and `/` shortcut to focus the address bar.
+- **Quick Launch Shortcuts**: Default shortcuts (DuckDuckGo, Wikipedia, GitHub, Hacker News) plus an **Add Shortcut** modal and per-card remove buttons saved in `localStorage`.
+- **Recent History**: Clickable chips for recently visited URLs (up to 8) with a **Clear** button.
+- **Stealth & Tab Cloak**: **Stealth Tab** launcher (`about:blank` iframe), **Settings** modal with tab title presets and custom title persistence, and a live proxy status indicator.
 
 ## Supported Sites
 
@@ -40,8 +48,8 @@ export NVM_DIR="$HOME/.nvm"
 nvm install 20
 nvm use 20
 
-git clone https://github.com/MercuryWorkshop/Scramjet-App
-cd Scramjet-App
+git clone https://github.com/annurr/my-web
+cd my-web
 ```
 
 Install dependencies
