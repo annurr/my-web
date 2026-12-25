@@ -20,30 +20,253 @@
 	</head>
 
 	<body>
-		<div title="Scramjet Logo" class="flex-center logo-wrapper header-center">
-			<img class="logo" src="sj.png" alt="Scramjet" />
-			<h1>Scramjet | MW</h1>
-		</div>
-		<div class="flex-center desc left-margin">
-			<p>
-				Scramjet is an experimental interception based web proxy designed to
-				evade internet censorship, bypass arbitrary web browser restrictions and
-				innovate web proxy technologies.
-			</p>
+		<!-- Top utility bar on home view -->
+		<header class="top-bar" id="home-top-bar">
+			<div class="status-pill" id="proxy-status" title="Service Worker &amp; Transport Status">
+				<span class="status-dot" id="status-dot"></span>
+				<span id="status-text">Ready</span>
+			</div>
+			<div class="top-actions">
+				<button
+					type="button"
+					class="btn btn-ghost"
+					id="btn-about-blank"
+					title="Open Scramjet in a stealth about:blank tab"
+				>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+						<polyline points="15 3 21 3 21 9" />
+						<line x1="10" y1="14" x2="21" y2="3" />
+					</svg>
+					<span>Stealth Tab</span>
+				</button>
+				<button
+					type="button"
+					class="btn btn-ghost"
+					id="btn-settings"
+					title="Tab Cloak &amp; Search Settings"
+					aria-haspopup="dialog"
+					aria-controls="settings-modal"
+				>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<circle cx="12" cy="12" r="3" />
+						<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+					</svg>
+					<span>Settings</span>
+				</button>
+			</div>
+		</header>
+
+		<main class="main-container" id="home-view">
+			<div title="Scramjet Logo" class="flex-center logo-wrapper header-center">
+				<img class="logo" src="sj.png" alt="Scramjet" />
+				<h1>Scramjet | MW</h1>
+			</div>
+			<div class="flex-center desc left-margin">
+				<p>
+					Scramjet is an experimental interception based web proxy designed to
+					evade internet censorship, bypass arbitrary web browser restrictions and
+					innovate web proxy technologies.
+				</p>
+			</div>
+
+			<form id="sj-form" class="search-form">
+				<input
+					id="sj-search-engine"
+					value="https://www.google.com/search?q=%s"
+					type="hidden"
+				/>
+				<div class="search-box">
+					<select
+						id="engine-select"
+						class="engine-select"
+						aria-label="Search engine"
+						title="Choose search engine"
+					>
+						<option value="https://www.google.com/search?q=%s">Google</option>
+						<option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option>
+						<option value="https://www.bing.com/search?q=%s">Bing</option>
+						<option value="https://search.brave.com/search?q=%s">Brave</option>
+						<option value="https://en.wikipedia.org/wiki/Special:Search?search=%s">Wikipedia</option>
+					</select>
+					<input
+						id="sj-address"
+						type="text"
+						placeholder="Search the web or enter URL (Press /)"
+						autocomplete="off"
+						spellcheck="false"
+					/>
+					<button
+						type="button"
+						id="btn-clear-search"
+						class="icon-btn clear-btn hidden"
+						title="Clear input"
+						aria-label="Clear input"
+					>
+						&times;
+					</button>
+					<button
+						type="submit"
+						id="btn-go"
+						class="btn btn-primary search-submit"
+						title="Launch proxy"
+					>
+						<span>Go</span>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<line x1="5" y1="12" x2="19" y2="12" />
+							<polyline points="12 5 19 12 12 19" />
+						</svg>
+					</button>
+				</div>
+			</form>
+
+			<div class="desc left-margin">
+				<p id="sj-error"></p>
+				<pre id="sj-error-code"></pre>
+			</div>
+
+			<!-- Quick Shortcuts / Bookmarks -->
+			<section class="shortcuts-section" aria-label="Quick shortcuts">
+				<div class="section-header">
+					<h2>Quick Launch</h2>
+					<button
+						type="button"
+						class="btn btn-sm btn-ghost"
+						id="btn-add-bookmark"
+						title="Add a custom shortcut"
+					>
+						+ Add Shortcut
+					</button>
+				</div>
+				<div class="shortcuts-grid" id="shortcuts-grid"></div>
+			</section>
+
+			<!-- Recent History -->
+			<section class="history-section hidden" id="history-section" aria-label="Recent history">
+				<div class="section-header">
+					<h2>Recent</h2>
+					<button
+						type="button"
+						class="btn btn-sm btn-ghost"
+						id="btn-clear-history"
+						title="Clear recent history"
+					>
+						Clear
+					</button>
+				</div>
+				<div class="history-list" id="history-list"></div>
+			</section>
+		</main>
+
+		<!-- In-Proxy Browser Toolbar (shown when frame is active) -->
+		<div class="proxy-toolbar hidden" id="proxy-toolbar" role="toolbar" aria-label="Proxy browser controls">
+			<div class="toolbar-nav">
+				<button type="button" class="icon-btn" id="nav-back" title="Back" aria-label="Back">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+				</button>
+				<button type="button" class="icon-btn" id="nav-forward" title="Forward" aria-label="Forward">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+				</button>
+				<button type="button" class="icon-btn" id="nav-reload" title="Reload" aria-label="Reload">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>
+				</button>
+				<button type="button" class="icon-btn" id="nav-home" title="Return to Home" aria-label="Home">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
+				</button>
+			</div>
+			<form class="toolbar-url-form" id="toolbar-url-form">
+				<input
+					type="text"
+					id="toolbar-url-input"
+					class="toolbar-url-input"
+					placeholder="Enter URL or search..."
+					autocomplete="off"
+					spellcheck="false"
+					aria-label="Proxy address bar"
+				/>
+				<button type="submit" class="btn btn-sm btn-primary" title="Navigate">Go</button>
+			</form>
+			<div class="toolbar-actions">
+				<button type="button" class="icon-btn" id="nav-bookmark" title="Save to Quick Launch" aria-label="Bookmark current page">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
+				</button>
+				<button type="button" class="icon-btn" id="nav-hide-bar" title="Hide toolbar (fullscreen)" aria-label="Hide toolbar">
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
+				</button>
+			</div>
 		</div>
 
-		<form id="sj-form" class="flex-center">
-			<input
-				id="sj-search-engine"
-				value="https://www.google.com/search?q=%s"
-				type="hidden"
-			/>
-			<input id="sj-address" type="text" placeholder="Search the web freely" />
-		</form>
-		<div class="desc left-margin">
-			<p id="sj-error"></p>
-			<pre id="sj-error-code"></pre>
+		<!-- Floating button to restore hidden toolbar -->
+		<button
+			type="button"
+			class="floating-restore-btn hidden"
+			id="btn-show-bar"
+			title="Show browser toolbar"
+			aria-label="Show browser toolbar"
+		>
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+			<span>Controls</span>
+		</button>
+
+		<!-- Settings & Tab Cloak Modal -->
+		<div class="modal-backdrop hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+			<div class="modal-card">
+				<div class="modal-header">
+					<h2 id="settings-title">Settings &amp; Tab Cloak</h2>
+					<button type="button" class="icon-btn" id="btn-close-settings" aria-label="Close settings">&times;</button>
+				</div>
+				<div class="modal-body">
+					<div class="setting-group">
+						<label class="setting-label">Tab Cloak Presets</label>
+						<p class="setting-hint">Disguise the browser tab title to blend in.</p>
+						<div class="cloak-presets">
+							<button type="button" class="btn btn-sm btn-ghost cloak-preset-btn" data-title="Scramjet">Default</button>
+							<button type="button" class="btn btn-sm btn-ghost cloak-preset-btn" data-title="Google">Google</button>
+							<button type="button" class="btn btn-sm btn-ghost cloak-preset-btn" data-title="Home - Classroom">Classroom</button>
+							<button type="button" class="btn btn-sm btn-ghost cloak-preset-btn" data-title="Wikipedia">Wikipedia</button>
+							<button type="button" class="btn btn-sm btn-ghost cloak-preset-btn" data-title="New Tab">New Tab</button>
+						</div>
+					</div>
+					<div class="setting-group">
+						<label class="setting-label" for="custom-cloak-title">Custom Tab Title</label>
+						<div class="inline-input-group">
+							<input type="text" id="custom-cloak-title" class="text-input" placeholder="e.g. Google Docs" />
+							<button type="button" class="btn btn-sm btn-primary" id="btn-apply-cloak">Apply</button>
+						</div>
+					</div>
+					<div class="setting-group">
+						<label class="setting-label">Stealth Mode</label>
+						<p class="setting-hint">Opens this proxy inside an <code>about:blank</code> frame so the URL stays hidden from browser history.</p>
+						<button type="button" class="btn btn-ghost" id="btn-modal-about-blank">Launch in about:blank</button>
+					</div>
+				</div>
+			</div>
 		</div>
+
+		<!-- Add Shortcut Modal -->
+		<div class="modal-backdrop hidden" id="bookmark-modal" role="dialog" aria-modal="true" aria-labelledby="bookmark-modal-title">
+			<div class="modal-card">
+				<div class="modal-header">
+					<h2 id="bookmark-modal-title">Add Quick Shortcut</h2>
+					<button type="button" class="icon-btn" id="btn-close-bookmark" aria-label="Close modal">&times;</button>
+				</div>
+				<form id="add-bookmark-form" class="modal-body">
+					<div class="setting-group">
+						<label class="setting-label" for="bm-name">Name</label>
+						<input type="text" id="bm-name" class="text-input" placeholder="e.g. GitHub" required />
+					</div>
+					<div class="setting-group">
+						<label class="setting-label" for="bm-url">URL</label>
+						<input type="text" id="bm-url" class="text-input" placeholder="e.g. https://github.com" required />
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-ghost" id="btn-cancel-bookmark">Cancel</button>
+						<button type="submit" class="btn btn-primary">Save Shortcut</button>
+					</div>
+				</form>
+			</div>
+		</div>
+
 		<footer>
 			<div>
 				<a
