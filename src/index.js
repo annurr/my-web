@@ -1,4 +1,6 @@
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "url";
 import { hostname } from "node:os";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
@@ -33,6 +35,75 @@ const fastify = Fastify({
 				else socket.end();
 			});
 	},
+});
+
+const LIBCURL_BUGGY_INIT = `    if (this.transport)
+      libcurl.transport = this.transport;
+    libcurl.set_websocket(this.wisp);
+    this.session = new libcurl.HTTPSession({
+      proxy: this.proxy
+    });
+    if (this.connections)
+      this.session.set_connections(...this.connections);
+    this.ready = libcurl.ready;
+    if (this.ready) {
+      console.log("running libcurl.js v" + libcurl.version.lib);
+      return;
+    }
+    ;
+    await new Promise((resolve, reject) => {
+      libcurl.onload = () => {
+        console.log("loaded libcurl.js v" + libcurl.version.lib);
+        this.ready = true;
+        resolve(null);
+      };
+    });`;
+
+const LIBCURL_FIXED_INIT = `    if (this._initPromise) {
+      return this._initPromise;
+    }
+    this._initPromise = (async () => {
+      if (this.transport)
+        libcurl.transport = this.transport;
+      if (!libcurl.ready) {
+        await new Promise((resolve, reject) => {
+          if (libcurl.ready) return resolve(null);
+          const onLoad = () => {
+            libcurl.events.removeEventListener("libcurl_abort", onAbort);
+            resolve(null);
+          };
+          const onAbort = (event) => {
+            libcurl.events.removeEventListener("libcurl_load", onLoad);
+            reject(new Error("libcurl wasm failed to load: " + event.detail));
+          };
+          libcurl.events.addEventListener("libcurl_load", onLoad, { once: true });
+          libcurl.events.addEventListener("libcurl_abort", onAbort, { once: true });
+        });
+      }
+      libcurl.set_websocket(this.wisp);
+      this.session = new libcurl.HTTPSession({
+        proxy: this.proxy
+      });
+      if (this.connections)
+        this.session.set_connections(...this.connections);
+      this.ready = libcurl.ready;
+      console.log("running libcurl.js v" + libcurl.version.lib);
+    })().catch((err) => {
+      this._initPromise = null;
+      throw err;
+    });
+    return this._initPromise;`;
+
+let cachedLibcurlMjs = null;
+
+fastify.get("/libcurl/index.mjs", async (_req, reply) => {
+	if (!cachedLibcurlMjs) {
+		const raw = await readFile(join(libcurlPath, "index.mjs"), "utf8");
+		cachedLibcurlMjs = raw.includes(LIBCURL_BUGGY_INIT)
+			? raw.replace(LIBCURL_BUGGY_INIT, LIBCURL_FIXED_INIT)
+			: raw;
+	}
+	return reply.type("application/javascript; charset=utf-8").send(cachedLibcurlMjs);
 });
 
 fastify.register(fastifyStatic, {

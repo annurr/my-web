@@ -494,8 +494,16 @@ footer a:hover {
 	flex-shrink: 0;
 }
 
+html:has(body.proxy-active),
+body.proxy-active {
+	overflow: hidden;
+	height: 100vh;
+	height: 100dvh;
+}
+
 .toolbar-url-form {
 	flex: 1;
+	min-width: 0;
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -645,9 +653,63 @@ footer a:hover {
 	border-color: var(--border-focus);
 }
 
+.icon-btn:disabled {
+	opacity: 0.32;
+	cursor: default;
+	pointer-events: none;
+}
+
+.clear-btn {
+	flex-shrink: 0;
+	font-size: 20px;
+}
+
+/* Mobile (phones <= 600px) */
 @media (max-width: 600px) {
+	:root {
+		--toolbar-height: 52px;
+	}
+
 	.top-bar {
-		padding: 10px 14px;
+		padding: 10px 12px;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.top-actions {
+		gap: 6px;
+		margin-left: auto;
+	}
+
+	.top-actions .btn {
+		padding: 6px 10px;
+		font-size: 12px;
+	}
+
+	.status-pill {
+		font-size: 11px;
+		padding: 4px 10px;
+	}
+
+	.header-center {
+		margin-top: 1.5rem;
+	}
+
+	.logo {
+		height: auto;
+		width: min(76vw, 280px);
+		max-height: 165px;
+		min-height: 0;
+	}
+
+	.logo-wrapper h1 {
+		font-size: 24px;
+		margin: 10px 0 6px;
+	}
+
+	.desc p {
+		font-size: 13px;
+		margin-bottom: 16px;
 	}
 
 	.search-box {
@@ -659,9 +721,135 @@ footer a:hover {
 		width: 100%;
 	}
 
-	.toolbar-nav .icon-btn {
+	#sj-address {
+		font-size: 14px;
+		padding: 8px 6px;
+	}
+
+	.search-submit {
+		padding: 8px 14px;
+	}
+
+	.shortcuts-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+
+	.shortcut-card {
+		padding: 9px 10px;
+		gap: 8px;
+		font-size: 12px;
+	}
+
+	.proxy-toolbar {
+		gap: 4px;
+		padding: 0 6px;
+	}
+
+	.toolbar-nav,
+	.toolbar-actions {
+		gap: 1px;
+	}
+
+	.toolbar-nav .icon-btn,
+	.toolbar-actions .icon-btn {
 		width: 28px;
 		height: 28px;
+	}
+
+	.toolbar-url-form {
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.toolbar-url-form .btn-sm {
+		padding: 5px 8px;
+		flex-shrink: 0;
+	}
+
+	.toolbar-url-input {
+		width: 100%;
+		min-width: 0;
+		font-size: 12px;
+		padding: 0 8px;
+	}
+}
+
+/* Tablet (601px - 1024px) */
+@media (min-width: 601px) and (max-width: 1024px) {
+	.main-container {
+		max-width: 720px;
+	}
+
+	.logo {
+		max-height: 170px;
+	}
+
+	.shortcuts-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Laptop / Desktop (1025px - 1599px) */
+@media (min-width: 1025px) {
+	.main-container {
+		max-width: 880px;
+	}
+
+	.search-form,
+	.shortcuts-section,
+	.history-section {
+		max-width: 760px;
+	}
+
+	.logo {
+		height: 18vh;
+		max-height: 180px;
+	}
+
+	.shortcuts-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+/* Large Screens (>= 1600px) */
+@media (min-width: 1600px) {
+	.top-bar {
+		max-width: 1320px;
+		padding: 16px 32px;
+	}
+
+	.main-container {
+		max-width: 980px;
+	}
+
+	.search-form,
+	.shortcuts-section,
+	.history-section {
+		max-width: 820px;
+	}
+
+	.header-center {
+		margin-top: 5rem;
+	}
+
+	.logo {
+		height: 20vh;
+		max-height: 220px;
+	}
+
+	.logo-wrapper h1 {
+		font-size: 34px;
+	}
+
+	.desc p {
+		font-size: 16px;
+		max-width: 660px;
+	}
+
+	#sj-address {
+		font-size: 16px;
+		padding: 12px 10px;
 	}
 }
 

@@ -77,12 +77,24 @@ let scramjetInitPromise = null;
 let connection = null;
 let activeFrame = null;
 let currentProxyUrl = "";
+let navStack = [];
+let navIndex = -1;
+let isClosingFromPopstate = false;
+
+const DEFAULT_TITLE = "MyWeb";
 
 function setStatus(state, text) {
 	statusDot.classList.remove("busy", "error");
 	if (state === "busy") statusDot.classList.add("busy");
 	if (state === "error") statusDot.classList.add("error");
 	statusText.textContent = text;
+}
+
+function updateNavButtons() {
+	navBackBtn.disabled = navIndex <= 0;
+	navForwardBtn.disabled = navIndex < 0 || navIndex >= navStack.length - 1;
+	navBackBtn.setAttribute("aria-disabled", String(navBackBtn.disabled));
+	navForwardBtn.setAttribute("aria-disabled", String(navForwardBtn.disabled));
 }
 
 function storageGet(key) {
@@ -173,17 +185,17 @@ clearSearchBtn.addEventListener("click", () => {
 
 // --- Tab Cloak & Stealth Mode ---
 function applyCloakTitle(title) {
-	const clean = (title || "").trim() || "Scramjet";
+	const clean = (title || "").trim() || DEFAULT_TITLE;
 	document.title = clean;
 	storageSet(STORAGE_KEYS.CLOAK_TITLE, clean);
-	customCloakInput.value = clean === "Scramjet" ? "" : clean;
+	customCloakInput.value = clean === DEFAULT_TITLE ? "" : clean;
 }
 
 function initCloak() {
 	const savedTitle = storageGet(STORAGE_KEYS.CLOAK_TITLE);
 	if (savedTitle) {
 		document.title = savedTitle;
-		if (savedTitle !== "Scramjet") {
+		if (savedTitle !== DEFAULT_TITLE) {
 			customCloakInput.value = savedTitle;
 		}
 	}
@@ -411,7 +423,104 @@ addBookmarkForm.addEventListener("submit", (e) => {
 });
 
 // --- Core Scramjet Proxy Launch & Toolbar ---
-async function launchUrl(rawInput) {
+function closeProxyView() {
+	if (activeFrame?.frame) {
+		activeFrame.frame.remove();
+	}
+	activeFrame = null;
+	currentProxyUrl = "";
+	navStack = [];
+	navIndex = -1;
+	updateNavButtons();
+	proxyToolbar.classList.add("hidden");
+	showBarBtn.classList.add("hidden");
+	document.body.classList.remove("toolbar-hidden", "proxy-active");
+}
+
+function pushNavEntry(url, { replace = false } = {}) {
+	if (!url) return;
+	if (!replace && navStack[navIndex] === url) return;
+	if (replace) {
+		navStack = [url];
+		navIndex = 0;
+	} else {
+		navStack = navStack.slice(0, navIndex + 1);
+		navStack.push(url);
+		navIndex = navStack.length - 1;
+	}
+	currentProxyUrl = url;
+	toolbarUrlInput.value = url;
+	updateNavButtons();
+	try {
+		const state = { mywebProxy: true, url, idx: navIndex };
+		history.pushState(state, "");
+	} catch {
+		// ignore history API errors in restricted contexts
+	}
+}
+
+function extractFrameUrl(frame) {
+	if (!frame) return "";
+	if (typeof frame.url === "string" && frame.url) return frame.url;
+	return "";
+}
+
+async function ensureFrameReady() {
+	if (!scramjet || !connection) {
+		throw new Error("Scramjet proxy runtime is not loaded.");
+	}
+	await registerSW();
+	if (scramjetInitPromise) {
+		await scramjetInitPromise;
+	}
+	const wispUrl =
+		(location.protocol === "https:" ? "wss" : "ws") +
+		"://" +
+		location.host +
+		"/wisp/";
+	if ((await connection.getTransport()) !== "/libcurl/index.mjs") {
+		await connection.setTransport("/libcurl/index.mjs", [
+			{ websocket: wispUrl },
+		]);
+	}
+}
+
+async function createAndAttachFrame() {
+	const existingFrame = document.getElementById("sj-frame");
+	if (existingFrame) existingFrame.remove();
+
+	const frame = scramjet.createFrame();
+	frame.frame.id = "sj-frame";
+	document.body.appendChild(frame.frame);
+
+	if (typeof frame.addEventListener === "function") {
+		frame.addEventListener("urlchange", (e) => {
+			const nextUrl = e?.url || extractFrameUrl(frame);
+			if (nextUrl) {
+				if (navStack[navIndex] !== nextUrl) {
+					pushNavEntry(nextUrl);
+					addHistory(nextUrl);
+				} else {
+					currentProxyUrl = nextUrl;
+					toolbarUrlInput.value = nextUrl;
+				}
+			}
+		});
+	}
+
+	frame.frame.addEventListener("load", () => {
+		const nextUrl = extractFrameUrl(frame);
+		if (nextUrl && navStack[navIndex] !== nextUrl) {
+			pushNavEntry(nextUrl);
+			addHistory(nextUrl);
+		}
+	});
+
+	activeFrame = frame;
+	return frame;
+}
+
+async function launchUrl(rawInput, { fromHistory = false, targetIndex = -1 } = {}) {
 	const trimmed = (rawInput || "").trim();
 	if (!trimmed) {
 		address.focus();
@@ -437,50 +546,31 @@ async function launchUrl(rawInput) {
 	}
 
 	try {
-		if (scramjetInitPromise) {
-			await scramjetInitPromise;
-		}
-
+		await ensureFrameReady();
 		const url = search(trimmed, searchEngine.value);
 
-		const wispUrl =
-			(location.protocol === "https:" ? "wss" : "ws") +
-			"://" +
-			location.host +
-			"/wisp/";
-		if ((await connection.getTransport()) !== "/libcurl/index.mjs") {
-			await connection.setTransport("/libcurl/index.mjs", [
-				{ websocket: wispUrl },
-			]);
-		}
-
-		const existingFrame = document.getElementById("sj-frame");
-		if (existingFrame) existingFrame.remove();
-
-		const frame = scramjet.createFrame();
-		frame.frame.id = "sj-frame";
-		document.body.appendChild(frame.frame);
-
-		activeFrame = frame;
-		currentProxyUrl = url;
-		toolbarUrlInput.value = url;
-
-		if (typeof frame.addEventListener === "function") {
-			frame.addEventListener("urlchange", (e) => {
-				const nextUrl = e?.url || frame.url;
-				if (nextUrl) {
-					currentProxyUrl = nextUrl;
-					toolbarUrlInput.value = nextUrl;
-				}
-			});
+		if (!activeFrame) {
+			await createAndAttachFrame();
 		}
 
 		document.body.classList.remove("toolbar-hidden");
+		document.body.classList.add("proxy-active");
 		proxyToolbar.classList.remove("hidden");
 		showBarBtn.classList.add("hidden");
 
-		addHistory(url);
-		frame.go(url);
+		if (fromHistory) {
+			if (targetIndex >= 0 && targetIndex < navStack.length) {
+				navIndex = targetIndex;
+			}
+			currentProxyUrl = url;
+			toolbarUrlInput.value = url;
+			updateNavButtons();
+		} else {
+			pushNavEntry(url);
+			addHistory(url);
+		}
+
+		activeFrame.go(url);
 		setStatus("ready", "Ready");
 	} catch (err) {
 		setStatus("error", "Connection Error");
@@ -489,6 +579,32 @@ async function launchUrl(rawInput) {
 		console.error(err);
 	}
 }
+
+window.addEventListener("popstate", (event) => {
+	const state = event.state;
+	if (isClosingFromPopstate) {
+		isClosingFromPopstate = false;
+		if (!state?.mywebProxy) {
+			closeProxyView();
+		}
+		return;
+	}
+	if (state?.mywebProxy && state.url) {
+		const idx = typeof state.idx === "number" ? state.idx : navIndex;
+		if (!navStack.length) {
+			navStack = [state.url];
+			navIndex = 0;
+		} else if (idx >= 0 && idx < navStack.length) {
+			navIndex = idx;
+		} else {
+			navStack.push(state.url);
+			navIndex = navStack.length - 1;
+		}
+		launchUrl(state.url, { fromHistory: true, targetIndex: navIndex });
+	} else if (activeFrame) {
+		closeProxyView();
+	}
+});
 
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();
@@ -499,40 +615,34 @@ toolbarUrlForm.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	const trimmed = toolbarUrlInput.value.trim();
 	if (!trimmed) return;
-	if (activeFrame) {
-		const url = search(trimmed, searchEngine.value);
-		currentProxyUrl = url;
-		toolbarUrlInput.value = url;
-		addHistory(url);
-		activeFrame.go(url);
-	} else {
-		await launchUrl(trimmed);
-	}
+	await launchUrl(trimmed);
 });
 
 navBackBtn.addEventListener("click", () => {
-	if (!activeFrame) return;
-	try {
-		if (typeof activeFrame.back === "function") {
-			activeFrame.back();
-		} else {
-			activeFrame.frame?.contentWindow?.history?.back();
-		}
-	} catch (err) {
-		console.warn("Unable to navigate back:", err);
+	if (!activeFrame || navIndex <= 0) return;
+	if (history.state?.mywebProxy) {
+		history.back();
+	} else {
+		navIndex -= 1;
+		const prevUrl = navStack[navIndex];
+		currentProxyUrl = prevUrl;
+		toolbarUrlInput.value = prevUrl;
+		updateNavButtons();
+		activeFrame.go(prevUrl);
 	}
 });
 
 navForwardBtn.addEventListener("click", () => {
-	if (!activeFrame) return;
-	try {
-		if (typeof activeFrame.forward === "function") {
-			activeFrame.forward();
-		} else {
-			activeFrame.frame?.contentWindow?.history?.forward();
-		}
-	} catch (err) {
-		console.warn("Unable to navigate forward:", err);
+	if (!activeFrame || navIndex >= navStack.length - 1) return;
+	if (history.state?.mywebProxy) {
+		history.forward();
+	} else {
+		navIndex += 1;
+		const nextUrl = navStack[navIndex];
+		currentProxyUrl = nextUrl;
+		toolbarUrlInput.value = nextUrl;
+		updateNavButtons();
+		activeFrame.go(nextUrl);
 	}
 });
 
@@ -541,6 +651,8 @@ navReloadBtn.addEventListener("click", () => {
 	try {
 		if (typeof activeFrame.reload === "function") {
 			activeFrame.reload();
+		} else if (currentProxyUrl) {
+			activeFrame.go(currentProxyUrl);
 		} else {
 			activeFrame.frame?.contentWindow?.location?.reload();
 		}
@@ -550,14 +662,19 @@ navReloadBtn.addEventListener("click", () => {
 });
 
 navHomeBtn.addEventListener("click", () => {
-	if (activeFrame?.frame) {
-		activeFrame.frame.remove();
+	const stepsBack = navIndex + 1;
+	if (history.state?.mywebProxy && stepsBack > 0) {
+		isClosingFromPopstate = true;
+		history.go(-stepsBack);
+		setTimeout(() => {
+			if (isClosingFromPopstate) {
+				isClosingFromPopstate = false;
+				closeProxyView();
+			}
+		}, 200);
+	} else {
+		closeProxyView();
 	}
-	activeFrame = null;
-	currentProxyUrl = "";
-	proxyToolbar.classList.add("hidden");
-	showBarBtn.classList.add("hidden");
-	document.body.classList.remove("toolbar-hidden");
 });
 
 navBookmarkBtn.addEventListener("click", () => {
@@ -602,4 +719,6 @@ initCloak();
 renderBookmarks();
 renderHistory();
 updateClearButton();
+updateNavButtons();
+
 

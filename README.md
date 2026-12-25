@@ -1,8 +1,8 @@
-<p align="center"><img src="https://raw.githubusercontent.com/MercuryWorkshop/scramjet/main/assets/scramjet.png" height="200"></p>
+<p align="center"><img src="public/myweb.png" height="200" alt="MyWeb"></p>
 
-<h1 align="center">Scramjet Web Proxy</h1>
+<h1 align="center">MyWeb</h1>
 
-A customized fork of the <a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a> demo application, enhanced with an in-proxy browser toolbar, quick launch shortcuts, recent history, search engine switching, and tab-cloaking utilities.
+A customized fork of the <a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a> demo application, rebranded as **MyWeb** with a new logo, an in-proxy browser toolbar, working navigation history (including Android back-button support), quick launch shortcuts, recent history, search engine switching, tab-cloaking utilities, and a fix for the `libcurl` WASM initialization race condition.
 
 <a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a> is an experimental interception-based web proxy designed with security, developer friendliness, and performance in mind. This project is made to evade internet censorship and bypass arbitrary web browser restrictions.
 
@@ -10,11 +10,14 @@ A customized fork of the <a href="https://github.com/MercuryWorkshop/scramjet">S
 
 ## Added Features
 
-- **In-Proxy Browser Toolbar**: Back, Forward, Reload, Home, live URL/search bar, Bookmark Current Page, and a Hide/Restore Toolbar toggle for fullscreen browsing.
+- **Custom Branding & Logo**: Rebranded GUI (`MyWeb`) with a custom die-cut sticker logo ([`public/myweb.png`](public/myweb.png)) while retaining upstream Scramjet / Mercury Workshop credits.
+- **In-Proxy Browser Toolbar & Android Back Support**: Back, Forward, Reload, Home, live URL/search bar, Bookmark Current Page, and a Hide/Restore Toolbar toggle backed by a synced `history.pushState` / `popstate` navigation stack so Back/Forward work reliably and Android's back button steps back inside MyWeb instead of exiting to the browser homepage.
 - **Enhanced Search Bar**: Integrated search engine selector (Google, DuckDuckGo, Bing, Brave, Wikipedia) persisted in `localStorage`, Go button, Clear button, and `/` shortcut to focus the address bar.
-- **Quick Launch Shortcuts**: Default shortcuts (DuckDuckGo, Wikipedia, GitHub, Hacker News) plus an **Add Shortcut** modal and per-card remove buttons saved in `localStorage`.
+- **Quick Launch Shortcuts**: Default shortcuts (DuckDuckGo, Wikipedia, GitHub, Hacker News) plus an **Add Shortcut** modal (with URL validation) and per-card remove buttons saved in `localStorage`.
 - **Recent History**: Clickable chips for recently visited URLs (up to 8) with a **Clear** button.
 - **Stealth & Tab Cloak**: **Stealth Tab** launcher (`about:blank` iframe), **Settings** modal with tab title presets and custom title persistence, and a live proxy status indicator.
+- **Responsive Layout**: Tuned layouts for mobile, tablet, laptop, desktop, and large screens.
+- **`libcurl` WASM Race Fix**: Server-side patch on `/libcurl/index.mjs` in [`src/index.js`](src/index.js) waits for `libcurl_load` before creating `HTTPSession` (using a shared `_initPromise`), preventing `wasm not loaded yet, please call libcurl.load_wasm first` errors on cold loads.
 
 ## Supported Sites
 
